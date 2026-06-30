@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>深夜问卷 · 关于你的一切</title>
+<style>
+  :root {
+    --bg: #F2F0F5;
+    --card: #FFFFFF;
+    --accent: #8B6FA6;
+    --accent-light: #EDE8F4;
+    --text: #1C1C1E;
+    --sub: #6B6475;
+    --border: #E2DCE9;
+    --ghost: rgba(139,111,166,0.07);
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    font-size: 15px;
+    line-height: 1.7;
+    min-height: 100vh;
+  }
+  .hero {
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    padding: 64px 24px 48px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: "?";
+    position: absolute;
+    font-size: 320px;
+    font-weight: 900;
+    color: var(--ghost);
+    top: -60px; right: -30px;
+    line-height: 1;
+    pointer-events: none;
+  }
+  .hero-tag {
+    display: inline-block;
+    background: var(--accent-light);
+    color: var(--accent);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-bottom: 20px;
+    font-weight: 500;
+  }
+  .hero h1 { font-size: clamp(28px,6vw,44px); font-weight: 300; letter-spacing: 0.05em; margin-bottom: 12px; }
+  .hero h1 strong { font-weight: 700; color: var(--accent); }
+  .hero p { color: var(--sub); font-size: 14px; max-width: 360px; margin: 0 auto 32px; line-height: 1.8; }
+  .hero-meta { display: flex; justify-content: center; gap: 32px; font-size: 12px; color: var(--sub); }
+  .hero-meta span strong { display: block; font-size: 22px; font-weight: 700; color: var(--accent); line-height: 1.2; }
+  .progress-bar { height: 3px; background: var(--border); position: sticky; top: 0; z-index: 100; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), #C4A0DC); width: 0%; transition: width 0.3s ease; }
+  .container { max-width: 680px; margin: 0 auto; padding: 40px 20px 80px; }
+  .section { margin-bottom: 48px; }
+  .section-header { display: flex; align-items: center; gap: 14px; margin-bottom: 24px; padding: 0 4px; }
+  .section-num { width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: white; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .section-title { font-size: 18px; font-weight: 600; letter-spacing: 0.04em; }
+  .section-desc { font-size: 12px; color: var(--sub); margin-top: 2px; }
+  .section-line { flex: 1; height: 1px; background: var(--border); }
+  .q-card { background: var(--card); border-radius: var(--radius); padding: 22px 22px 18px; margin-bottom: 12px; border: 1px solid var(--border); position: relative; overflow: hidden; transition: border-color 0.2s; }
+  .q-card.answered { border-color: rgba(139,111,166,0.4); }
+  .q-ghost-num { position: absolute; right: 14px; top: 6px; font-size: 48px; font-weight: 900; color: rgba(139,111,166,0.08); line-height: 1; pointer-events: none; }
+  .q-label { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 14px; }
+  .q-num-badge { background: var(--accent-light); color: var(--accent); font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 6px; white-space: nowrap; margin-top: 3px; flex-shrink: 0; }
+  .q-text { font-size: 14px; color: var(--text); line-height: 1.65; }
+  .options { display: flex; flex-direction: column; gap: 7px; }
+  .opt { display: flex; align-items: flex-start; gap: 10px; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; transition: all 0.15s; font-size: 13.5px; color: var(--sub); background: var(--bg); user-select: none; }
+  .opt:hover { border-color: var(--accent); color: var(--text); background: white; }
+  .opt input[type="radio"] { display: none; }
+  .opt.selected { border-color: var(--accent); background: var(--accent-light); color: var(--accent); font-weight: 500; }
+  .opt-letter { font-weight: 700; flex-shrink: 0; opacity: 0.7; font-size: 12px; margin-top: 1px; }
+  .opt.selected .opt-letter { opacity: 1; }
+  .actions { margin-top: 48px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .btn-primary { background: var(--accent); color: white; border: none; border-radius: 50px; padding: 16px 48px; font-size: 16px; font-family: inherit; font-weight: 600; cursor: pointer; letter-spacing: 0.03em; transition: opacity 0.2s, transform 0.1s; }
+  .btn-primary:hover { opacity: 0.88; }
+  .btn-primary:active { transform: scale(0.97); }
+  .actions-note { font-size: 12px; color: var(--sub); text-align: center; }
+  .progress-count { font-size: 13px; color: var(--accent); font-weight: 600; }
+  #resultSection { display: none; margin-top: 48px; }
+  .result-card { background: var(--card); border-radius: 18px; border: 1px solid var(--border); overflow: hidden; }
+  .result-head { padding: 32px 28px; color: white; }
+  .result-head-tag { font-size: 11px; letter-spacing: 0.12em; opacity: 0.8; margin-bottom: 8px; }
+  .result-head h2 { font-size: 26px; font-weight: 700; line-height: 1.3; }
+  .result-body { padding: 28px; }
+  .analysis-block { margin-bottom: 28px; padding-bottom: 28px; border-bottom: 1px solid var(--border); }
+  .analysis-block:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+  .block-label { display: inline-flex; align-items: center; gap: 6px; background: var(--accent-light); color: var(--accent); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; padding: 4px 10px; border-radius: 6px; margin-bottom: 12px; }
+  .block-content { font-size: 14.5px; line-height: 1.85; color: var(--text); }
+  .verdict-wrap { background: var(--accent-light); border-radius: 12px; padding: 20px; margin-top: 24px; display: flex; align-items: flex-start; gap: 14px; }
+  .verdict-icon { font-size: 28px; flex-shrink: 0; line-height: 1; }
+  .verdict-text { font-size: 14px; line-height: 1.75; color: var(--text); }
+  .verdict-text strong { color: var(--accent); font-size: 15px; }
+  .regen-row { display: flex; justify-content: center; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
+  .btn-regen { background: none; border: 1px solid var(--border); border-radius: 50px; padding: 10px 24px; font-size: 13px; font-family: inherit; color: var(--sub); cursor: pointer; transition: border-color 0.2s, color 0.2s; }
+  .btn-regen:hover { border-color: var(--accent); color: var(--accent); }
+  @media(max-width:480px){.hero{padding:48px 20px 36px;}.q-card{padding:16px 14px 14px;}.hero-meta{gap:20px;}.result-head,.result-body{padding:20px;}}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-tag">PERSONALITY TEST · 人格测试</div>
+  <h1>深夜<strong>问卷</strong></h1>
+  <p>七十道选择题，关于爱、关于你、关于我们之间。<br>选最接近真实的那个。</p>
+  <div class="hero-meta">
+    <span><strong>70</strong>道题</span>
+    <span><strong>3</strong>个章节</span>
+    <span><strong>9</strong>种结果</span>
+  </div>
+</div>
+
+<div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+<div class="container" id="app"></div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────────────
+
+const SECTIONS = [
+  { num: '一', title: '关于感情', desc: '爱是什么，你如何爱', count: 18 },
+  { num: '二', title: '关于你', desc: '你这个人，你的世界', count: 25 },
+  { num: '三', title: '只关于我们', desc: '更深处的那些问题', count: 27 },
+];
+
+// score: attach (+= 焦虑, -= 回避), warmth (+= 高温, -= 低温)
+const Qs = [
+// ── SECTION 1 (0-17)
+{ t:'当激情褪去，支撑爱情继续的核心是什么？', o:['习惯和陪伴，在一起久了就是家人','共同成长，互相让对方变得更好','深度的理解和精神共鸣','说实话，不太确定，可能顺其自然'], s:[{w:1},{w:1},{w:2},{w:-1}] },
+{ t:'能接受感情里有私人空间吗？', o:['完全接受，各自有空间才健康','接受，但想大概知道边界在哪','有点难，会忍不住想多了解对方','不太接受，感情就该全力投入'], s:[{},{},{a:1},{a:2,w:1}] },
+{ t:'恋爱里能接受几天不联系？', o:['1天都很难受','2-3天勉强可以','一周以内没问题','随缘，信任对方就够了'], s:[{a:3},{a:2},{a:0},{a:-2}] },
+{ t:'自认为在亲密关系里是粘人的人吗？', o:['是，需要持续的回应和陪伴','有点，但会努力控制','不算，比较独立','完全不粘，反而需要自己的空间'], s:[{a:3,w:1},{a:1},{a:-1},{a:-3}] },
+{ t:'对"绿茶"这件事的看法？', o:['非常反感，最讨厌这类行为','理解但不认可，也是一种生存方式','无所谓，和自己没关系','某种程度觉得自己也有一点点'], s:[{},{},{},{}] },
+{ t:'会对怎样的人一眼心动？', o:['外貌，第一印象很重要','气质或眼神，说不清但能感觉到','幽默有趣，让人放松的类型','有神秘感，让自己想主动靠近的'], s:[{w:1},{w:2},{w:1},{w:1}] },
+{ t:'感情里，成长重要还是陪伴重要？', o:['陪伴更重要，在一起才是核心','成长更重要，不能原地踏步','两者缺一不可','看阶段，不同时期需求不同'], s:[{a:1,w:3},{w:-2},{w:1},{w:0}] },
+{ t:'恋爱后会有意识地和他人保持距离吗？', o:['会，主动减少与异性单独相处','会，但更多是自然而然地减少','不太会，信任自己也信任对方','不会，让对方自己判断'], s:[{a:1},{a:0},{},{a:-1}] },
+{ t:'如何界定亲密需求和个人边界？', o:['亲密需求优先，感情里要全力投入','边界优先，自己舒服才能给对方好感情','动态平衡，根据对方需求调整','一直在摸索，没有明确答案'], s:[{a:2,w:2},{a:-1},{},{a:1}] },
+{ t:'感情滤镜是好是坏？', o:['好，让感情更美好更值得维系','坏，清醒认识对方才是基础','前期需要，后期要慢慢还原','无法控制，来了就接受'], s:[{w:1},{w:-1},{},{w:1}] },
+{ t:'良好的感情最需要什么？', o:['信任和安全感','共同的价值观和目标','持续的吸引力和新鲜感','彼此保有足够的自由空间'], s:[{a:1,w:2},{w:1},{w:0},{a:-2,w:-2}] },
+{ t:'遇到信任危机，会怎么做？', o:['直接当面谈清楚','先自己消化，再考虑是否沟通','查证清楚再做决定','很难处理，情绪可能直接崩溃'], s:[{},{a:-1},{a:-1},{a:3}] },
+{ t:'感情里"喜恶同因"——爱一个人的原因也是被伤害的来源？', o:['完全理解，这是感情的本质','觉得是个陷阱，要警惕','没深想过，但好像确实如此','不认同，喜欢和讨厌是不同的事'], s:[{w:2},{},{w:1},{w:-1}] },
+{ t:'选择你爱的还是爱你的？', o:['选我爱的，否则委屈对方','选爱我的，被爱更稳定','两者都有才选，否则不选','随缘，缘分到了自然知道'], s:[{a:1,w:2},{a:-1,w:-1},{w:-1},{w:0}] },
+{ t:'理想另一半的外貌？', o:['颜值是硬条件，不好看很难喜欢','不要求帅美，但要有自己的风格','整体气质更重要，颜值是加分项','外貌排最后，内在更重要'], s:[{},{},{},{w:1}] },
+{ t:'哪件事让你觉得对方有在重视你？', o:['主动记住你说过的细节','在你最需要的时候出现','愿意为你改变某些习惯','在外人面前维护你'], s:[{a:1,w:1},{a:1},{w:1},{w:1}] },
+{ t:'觉得自己是哪种依恋类型？', o:['焦虑型，容易没有安全感','回避型，需要多一点距离','安全型，状态比较稳定','恐惧型，想靠近又怕受伤'], s:[{a:3},{a:-3},{a:0},{a:2}] },
+{ t:'如果对方太粘、太依赖，会怎么做？', o:['纵容，喜欢被需要的感觉','接受但慢慢引导对方独立','直接说出来，需要对方调整','感到窒息，可能因此拉开距离'], s:[{a:2,w:2},{},{a:-1,w:-1},{a:-3,w:-2}] },
+
+// ── SECTION 2 (18-42)
+{ t:'你的朋友圈通常是？', o:['少而精，只有几个真心的','比较广，各种类型的都有','随缘，不刻意维系','以所在圈子为主'], s:[{},{},{a:-1},{a:0}] },
+{ t:'讨厌一个人通常是因为？', o:['虚伪，表里不一','没有边界感，让人不舒服','价值观不同，无法沟通','做过伤害自己或身边人的事'], s:[{},{a:-1},{},{w:-1}] },
+{ t:'两个朋友分手并让你站队，会怎么做？', o:['拒绝站队，两边都是朋友','站感觉更受伤的那一边','站和自己更亲近的那一边','具体分析，看谁有问题'], s:[{},{w:1},{},{w:-1}] },
+{ t:'理想的人生状态？', o:['自由，不受拘束，做自己想做的事','稳定，有爱的人陪，有安全感','有成就感，事业上有所成','平衡，工作感情生活都不偏废'], s:[{a:-2},{a:2,w:2},{a:-1},{a:0}] },
+{ t:'朋友和暧昧对象的边界在哪？', o:['心动，有没有那种感觉','行为，有没有超过朋友的举动','其实很难划分，经常模糊','说开了就是朋友，没说开就算暧昧'], s:[{w:1},{},{a:1},{a:-1}] },
+{ t:'认识很久的朋友喜欢自己，会怎么做？', o:['如果有感觉，认真考虑','明确拒绝，保护对方也保护自己','先装不知道，给双方缓冲','很纠结，怕破坏友情'], s:[{w:1},{a:-1},{a:1},{a:1}] },
+{ t:'旅行偏好？', o:['自然风景，安静的地方','城市探索，体验当地文化','说走就走，目的地不重要','和喜欢的人一起，去哪都好'], s:[{a:-1},{},{a:-1},{w:2,a:1}] },
+{ t:'对星座这件事的态度？', o:['信，星座说的很准','娱乐一下，不深信','不信，太笼统了','只看自己喜欢看的结论'], s:[{},{},{},{w:1}] },
+{ t:'最讨厌哪类人？', o:['爱占便宜、算计别人的','喜欢控制他人的','假装亲密实则疏远的','负能量很重、影响周围人情绪的'], s:[{},{a:-1},{a:1},{a:0}] },
+{ t:'路上遇到乞讨的老人，会给钱吗？', o:['会，看到就给，不想多想','要看情况，感觉可信就给','一般不给，担心被骗','每次都很纠结，内心挣扎'], s:[{w:2},{},{w:-1},{a:1}] },
+{ t:'白衬衫有洗不净的小污渍，会继续穿吗？', o:['绝对不穿，有强迫症','看污渍大小和场合决定','无所谓，直接穿了','纠结一下，但最终穿了'], s:[{},{a:-1},{a:-1},{a:1}] },
+{ t:'对化妆的看法？', o:['喜欢，化妆是给自己的仪式感','需要的场合才化，日常素颜','不太化，嫌麻烦','随心情，想化就化'], s:[{w:1},{},{a:-1},{a:0}] },
+{ t:'近期最喜欢的一句话，通常属于哪类？', o:['关于爱和关系的','关于人生和自由的','有点丧但很戳心的','励志或哲学类的'], s:[{w:1,a:1},{a:-1},{a:1},{w:0}] },
+{ t:'发呆的时候通常在想什么？', o:['某个人或某段关系','未来，规划或担忧','什么都不想，完全放空','奇奇怪怪的脑洞'], s:[{a:2,w:1},{a:1},{a:-2},{a:-1}] },
+{ t:'很疲惫回家，会先做什么？', o:['直接倒在床上，什么都不管','洗个澡，先恢复状态','坐着发一会儿呆','吃东西或者刷手机'], s:[{},{},{a:1},{a:0}] },
+{ t:'有什么他人不理解但自己很喜欢的怪癖？', o:['收集或囤积某类东西','睡前或起床有固定仪式','对某些细节有强迫症','会自言自语或者独自大笑'], s:[{},{a:0},{a:0},{w:1}] },
+{ t:'对自己打分，满分十分？', o:['8分以上，比较自信','6-7分，有不足但还行','刚好5分，及格线','5分以下，很不满意自己'], s:[{w:1},{},{a:1},{a:2}] },
+{ t:'对自己最满意的特质？', o:['外貌或形象','聪明或有能力','善良或高情商','独立或有想法'], s:[{w:1},{w:1},{w:2},{a:-1,w:1}] },
+{ t:'对自己最不满意的地方？', o:['外貌或身材','不够努力或自律','情绪管理有问题','在关系里太在意别人'], s:[{},{a:-1,w:-1},{a:1},{a:2}] },
+{ t:'对同居的看法？', o:['支持，喜欢有人陪的感觉','支持，但需要各自保有独立空间','谨慎，同居会暴露很多问题','不太想同居，需要自己的领地'], s:[{a:2,w:2},{a:-1},{},{a:-2}] },
+{ t:'有吸引力的人来搭讪，会给联系方式吗？', o:['会，先聊聊看','要看当时的感觉和对方类型','委婉拒绝','看自己是否单身，单身就给'], s:[{w:1},{},{a:-1},{w:0}] },
+{ t:'团体和谐重要，还是团体给你带来的价值重要？', o:['和谐更重要，氛围不好什么都做不了','价值更重要，没收获就没意义','两者都要，缺一不可','其实更偏好独自工作'], s:[{a:1,w:1},{a:-1},{},{a:-2}] },
+{ t:'存款多少可以摆烂？', o:['够用3-5年就行','财务彻底自由才行','没这个想法，喜欢有事情做','现在就想摆烂，只是不敢'], s:[{},{a:-1},{a:-2},{a:1}] },
+{ t:'出远门认床吗？', o:['严重认床，很难睡好','轻微，适应一两天就好','完全不认床','要看有没有熟悉的人陪着'], s:[{a:1},{},{a:-1},{a:2,w:2}] },
+{ t:'想念一个人想到难以忍受，会怎么做？', o:['主动联系对方','忍着，不想让对方觉得自己粘','找朋友转移注意力','一个人消化，等时间慢慢冲淡'], s:[{a:3,w:2},{a:1,w:-1},{},{a:-2}] },
+
+// ── SECTION 3 (43-69)
+{ t:'有没有遇到过让你心跳加速的类型？', o:['有，感觉非常强烈','有过，但不算太强烈','一直在找，还没遇到','对这种心跳感有点不信任'], s:[{w:2},{w:1},{w:0},{a:-1,w:-1}] },
+{ t:'能接受柏拉图式关系吗？', o:['可以，精神连接有时比什么都重要','不行，感情里身体部分同样重要','短期可以，长期很难','看对象，对某些人可以'], s:[{w:2},{a:-1,w:-2},{w:1},{a:0}] },
+{ t:'如果喜欢的人和自己取向不匹配，会怎么做？', o:['放弃，强求没意义','会试着争取，但不强迫','默默喜欢就好，不说','很难受，但最终接受现实'], s:[{a:-1},{a:1,w:1},{a:1},{a:2}] },
+{ t:'在亲密关系里，你更偏主动还是被动？', o:['主动，喜欢掌控节奏','被动，喜欢被牵着走','灵活，根据对方调整','说不清楚，看感情到哪个阶段了'], s:[{a:-1,w:1},{a:1,w:1},{},{w:0}] },
+{ t:'在某段关系或圈子里有没有感到被冒犯过？', o:['有，对方完全越界了','有，但不严重，忽略了','没有，一直比较顺利','有，但当时没意识到，后来才明白'], s:[{a:1},{},{a:-1},{a:1}] },
+{ t:'如果喜欢的人和你有很相似的特质，会？', o:['更喜欢，感觉找到同类','有点不确定，太像会不会无聊','取决于哪方面相似','一般更喜欢跟自己互补的人'], s:[{w:1},{},{},{a:-1}] },
+{ t:'对不那么严肃的亲密关系的看法？', o:['接受，双方清楚就好','不接受，亲密关系需要认真对待','理解但自己做不到','曾经可以，现在只想要认真的'], s:[{a:-2,w:0},{a:-1,w:-2},{a:1},{a:0,w:2}] },
+{ t:'如果条件不差，为什么还是会拼命工作？', o:['喜欢那种拼劲和成就感','不想依赖任何人，靠自己更安心','有想实现的目标在推着走','闲下来反而焦虑，需要忙碌'], s:[{w:1},{a:-2},{a:-1,w:1},{a:1}] },
+{ t:'向别人介绍重要的关系时，会怎么说？', o:['直接说"这是我男/女朋友"','看场合，不是所有人都需要知道','顺着对方介绍的方式走','用模糊方式处理，不喜欢定义'], s:[{a:1,w:1},{},{a:-1},{a:-2}] },
+{ t:'工作里遇到冲突，怎么处理？', o:['直接当面说清楚','找合适时机再谈','忍了，避免正面冲突','看情况，严重了就换环境'], s:[{a:-1},{},{a:1},{a:-1}] },
+{ t:'职场上有没有感到被针对过？', o:['有，很不舒服','有，但选择无视','没有，关系一直不错','不确定，可能有但没意识到'], s:[{a:1},{a:-1},{a:-1},{a:1}] },
+{ t:'觉得自己受欢迎吗？', o:['是，比较受欢迎','在某些圈子里是，不是全部','不太觉得，比较普通','不在意这件事'], s:[{w:1},{w:0},{a:1},{a:-2}] },
+{ t:'对圈内谈恋爱的看法？', o:['不建议，分手了很尴尬','无所谓，跟着感觉走','可以，但要提前想清楚后果','支持，共同圈子有更多共鸣'], s:[{a:-1},{w:1},{},{w:1}] },
+{ t:'什么状态下会觉得特别想靠近某人？', o:['对方展现出脆弱或真实的一面','对方在某件事上表现特别好','特定的氛围或场合','长时间相处积累出来的感情'], s:[{a:1,w:2},{w:1},{w:1},{w:1}] },
+{ t:'如果发现上级喜欢上了你，会怎么做？', o:['明确拒绝，划清界限','装不知道，当没这回事','视情况，如果也有感觉另说','感到压力，选择回避'], s:[{a:-2},{a:-1},{w:1},{a:1}] },
+{ t:'这份问卷里哪类问题最难回答？', o:['关于感情状态的','关于自我认知和评价的','关于我们之间关系的','关于私密偏好的'], s:[{a:1},{},{a:1},{a:-1}] },
+{ t:'一段感情陷入危机，你会怎么做？', o:['主动挽回，开口说清楚','等对方先开口','给彼此冷静时间','不擅长处理，会选择回避'], s:[{a:0,w:1},{a:2},{a:-1},{a:-2}] },
+{ t:'上一段重要感情或暧昧留给你最大的影响是？', o:['更了解自己需要什么','对感情有了一定戒备','学会了怎么更好地相处','留下了一些没解开的心结'], s:[{w:1},{a:-1},{w:1},{a:2}] },
+{ t:'最不想让重要的人看到自己的哪一面？', o:['情绪崩溃或很脆弱的时候','在某件事上表现很差劲的时候','对某些人或事的真实态度','其实没什么特别不想被看见的'], s:[{a:1},{},{a:1},{a:-2}] },
+{ t:'有没有害怕过被人彻底看穿后反而失去吸引力？', o:['有，神秘感很重要','有过，但后来想开了','没有，被看穿才是真正的亲密','没想清楚过这个问题'], s:[{a:1,w:-1},{a:0},{a:-1,w:1},{a:1}] },
+{ t:'愧疚和遗憾，哪个更难以忍受？', o:['愧疚，因为是自己的错','遗憾，因为无法改变','差不多，都很难','都能放下，不太纠结'], s:[{a:1,w:1},{a:1},{a:1},{a:-1}] },
+{ t:'如果和一个人说了再见但很舍不得，会怎么做？', o:['说了再见就是结束，强迫自己放手','忍不住还是会联系','留着联系方式，但不主动','靠时间慢慢冲淡'], s:[{a:-2},{a:2},{a:1},{a:-1}] },
+{ t:'暧昧和恋爱的区别在哪？', o:['一个名分，说开了就是恋爱','深度和责任感，恋爱要承担更多','稳定性，暧昧是流动的','没什么本质区别，只是阶段不同'], s:[{a:0,w:1},{w:0},{},{a:-1}] },
+{ t:'有没有某段关系里表面和好但心里有结？', o:['有，一直没能真正和解','有过，但后来解开了','没有，说开了就彻底好了','不太记得了'], s:[{a:2},{},{a:-1},{a:-1}] },
+{ t:'在一段重要的感情里，最大的感悟是？', o:['感情要双向，单方面很累','要先爱好自己才能爱别人','缘分这件事真的说不清楚','沟通比什么都重要'], s:[{a:1,w:1},{a:-1,w:2},{w:0},{a:-1,w:1}] },
+{ t:'感情有没有改变过你？', o:['有，变得更柔软了','有，但也带来了一些伤痕','变化不大，还是原来的自己','改变了很多，好坏都有'], s:[{a:1,w:3},{a:1,w:1},{a:-1},{a:0,w:2}] },
+{ t:'你的审美偏好更偏向？', o:['反差感，外冷内热或反过来','温柔型，安全感强的','帅气利落型','说不清楚，看整体感觉'], s:[{w:1},{a:1,w:2},{a:-1,w:0},{w:1}] },
+];
+
+// 9 PROFILES: key = attach_type + '-' + warmth_type
+// attach: 焦虑(a>=6) / 安全(-5<=a<=5) / 回避(a<=-6)
+// warmth: 高温(w>=5) / 常温(-4<=w<=4) / 低温(w<=-5)
+const PROFILES = {
+  '焦虑-高温': {
+    title: '爱得太用力的人',
+    gradient: 'linear-gradient(135deg,#C45C5C,#E8956A)',
+    personality: '你在感情里是那种会把对方放得很重的人，高度投入，情绪丰富。敏感是你的底色——能察觉到别人感受不到的细节，也会为一个没回复的消息在心里翻来覆去。你不是不知道这样很累，只是控制不住。内心对亲密关系的渴望是真实的，那份热烈也是真实的。',
+    in_love: '作为恋人，你有一种让对方感受到"被深爱"的能力——你记得细节，会主动表达，情感温度很高。但不安全感会时不时钻进感情里，你需要频繁确认对方还在。遇到稳定的人，你会是很好的伴侣；遇到若即若离的，你会很苦。',
+    verdict: '值得爱，但对象很关键。你需要一个能给安全感的人，而不是喜欢玩暧昧的那种。找错人，代价很大。',
+    icon: '🔥'
+  },
+  '焦虑-常温': {
+    title: '矛盾的敏感体',
+    gradient: 'linear-gradient(135deg,#7B6AA8,#A08CC8)',
+    personality: '表面看起来还好，但内心的风浪比外表多得多。你对感情的判断是理性的，感受却是敏感的，两者经常打架。能说清楚感情该怎么相处，但真轮到自己的时候，往往做不到自己说的那样。你在压抑和爆发之间摇摆，消耗的是自己。',
+    in_love: '在感情里，你会有意识地克制自己的需求，不想让对方觉得你太粘——但这种克制在消耗你。你容易在某个临界点突然崩溃或冷下来，让对方措手不及。如果能多说一点、少忍一点，感情会顺畅很多。',
+    verdict: '遇到能接住你情绪的人，会是很好的伴侣。但你得先学会说出来——不说，对方不知道你在压什么。',
+    icon: '🌊'
+  },
+  '焦虑-低温': {
+    title: '表面冷静的内耗者',
+    gradient: 'linear-gradient(135deg,#4A6FA5,#7BA3C8)',
+    personality: '看起来独立、不爱表达，但对感情的在意程度远超外表。你用冷静保护自己，不让人轻易看穿，代价是把所有情绪留在内心慢慢消化，非常累。你习惯了把在意藏起来，久而久之连自己都不太确定那份在意有多深。',
+    in_love: '在感情里，你的在意是沉默的——你不说，不主动，不表现，但你会记住每一个细节。对方可能感受不到你有多在乎，这是误会的根源。你需要找一个会主动探进来的人，否则很容易就这样错过了。',
+    verdict: '有点难谈，不是因为你不好，是因为你太不容易被读懂了。遇到有耐心的人会很好，但你得先愿意开一条缝让人进来。',
+    icon: '🌑'
+  },
+  '安全-高温': {
+    title: '让人放心的热烈',
+    gradient: 'linear-gradient(135deg,#6B9E78,#A8D0A0)',
+    personality: '你是那种少见的人——爱起来热烈，但不会因此失去自己。对感情的投入是真实的，同时保留着清醒的自我判断，不会因为喜欢一个人就完全失去重心。你知道自己需要什么，也知道边界在哪。这种平衡不是每个人都做得到的。',
+    in_love: '作为恋人，你会让对方感受到真实的温度，而不是表演式的热情。你有能力爱得深，又能给对方足够的空间。遇到问题你倾向于解决，而不是回避或内耗。这种成熟的爱法在感情里很稀有，也很有吸引力。',
+    verdict: '非常值得。你在感情里的状态很健康，只要对方也足够成熟，大概率是一段很好的感情。别配低了。',
+    icon: '✨'
+  },
+  '安全-常温': {
+    title: '稳定而清醒的人',
+    gradient: 'linear-gradient(135deg,#8B6FA6,#C4A0DC)',
+    personality: '你对感情有自己的判断和节奏，不容易被情绪裹挟，也不会走极端。知道自己要什么，知道边界在哪，这种清醒让你在感情里比大多数人少吃很多亏。你不会轻易被吸引，但一旦投入，是认真的。',
+    in_love: '在感情里，你是让人放心的那种——不制造不必要的焦虑，遇到问题会沟通，给彼此空间。但这种稳定有时会被误解为"不够热情"，对方需要时间才能感受到你的温度。不是冷，是需要走近才能感觉到。',
+    verdict: '值得。只是需要一个能感受到你内在温度的人，别配一个只看表面热不热烈的。',
+    icon: '🌿'
+  },
+  '安全-低温': {
+    title: '独立而内敛的存在',
+    gradient: 'linear-gradient(135deg,#5C7A8A,#8AB4C8)',
+    personality: '你对感情并不是不在意，只是你的在意方式很安静。你不需要用激烈的表达来确认感情，也不需要对方时时刻刻在场。有自己的节奏，有自己的世界，情绪比较稳定，不容易因为感情大起大落。这种独立本身是有吸引力的。',
+    in_love: '在感情里，你更多是用行动而不是语言来表达爱。陪伴和付出是真实的，但可能不够让对方"看见"。需要找一个不需要太多口头确认的人——两个都比较独立的人在一起，反而可以很舒服。',
+    verdict: '值得，但需要对的人。你不适合那种需要大量情感互动和言语确认的对象，会互相消耗。',
+    icon: '🪨'
+  },
+  '回避-高温': {
+    title: '想靠近又怕靠近的人',
+    gradient: 'linear-gradient(135deg,#B8724A,#D4A06A)',
+    personality: '你是一个矛盾体：内心对感情有强烈的渴望，但真的靠近时又会不自觉地往后退。这种拉扯来自过去某些经历留下的痕迹——你用保持距离来保护自己，但同时也把真正想要的东西推开了。你知道，但控制不了。',
+    in_love: '在感情里，你忽冷忽热的状态会让对方非常困惑。情感炽热的那一面是真实的，但每次开始靠近，某个开关会突然关上。这不是你不想爱，是你不知道怎么安全地爱。需要一个非常有耐心的人。',
+    verdict: '有很大的潜力，但前提是你愿意去面对那些让你缩回去的原因。不然再好的人也留不住。',
+    icon: '🌪️'
+  },
+  '回避-常温': {
+    title: '保持分寸的旁观者',
+    gradient: 'linear-gradient(135deg,#6A7A8A,#9AAABB)',
+    personality: '你对感情的参与度是克制的，喜欢有分寸地靠近，不喜欢被完全卷进去。自我保护意识很强，不容易对人全情投入，但这也让你在感情里比较理性，不容易做出冲动的事。你很清楚自己需要距离。',
+    in_love: '在感情里，你给得不多，但也不随便。对方想要更多靠近时，你会感到压力。你需要找一个同样尊重边界、不粘人的人——两个都需要空间的人在一起，反而可以很自在。',
+    verdict: '可以谈，但要找对人。高依恋需求的对象不适合你，两个人都会很痛苦。',
+    icon: '🚪'
+  },
+  '回避-低温': {
+    title: '不轻易入局的人',
+    gradient: 'linear-gradient(135deg,#4A5A6A,#7A8A9A)',
+    personality: '你对感情保持着比大多数人更远的距离。这不是冷漠，而是你对自我空间有很高的需求，对亲密关系也有一定程度的警惕。可以独处，可以不依赖，情绪上非常独立——这是强大，但有时也是一种隔绝。',
+    in_love: '在感情里，你很难让对方感受到"你需要我"，甚至对方会怀疑你是否在乎。你的爱是存在的，只是藏得很深，轻易不会拿出来。需要一个安全感极强、不需要你主动表达也不会动摇的人——这种人不好找。',
+    verdict: '难谈，但不是不能。关键是你自己是否真的想进入一段感情。如果是，就得先愿意开门，哪怕只开一条缝。',
+    icon: '❄️'
+  },
+};
+
+// ─── STATE ──────────────────────────────────────────────────────────────────
+const answers = new Array(Qs.length).fill(null); // null | 0|1|2|3
+
+// ─── RENDER ─────────────────────────────────────────────────────────────────
+function render() {
+  const app = document.getElementById('app');
+  let html = '';
+  let qi = 0;
+  SECTIONS.forEach((sec, si) => {
+    html += `<div class="section">
+      <div class="section-header">
+        <div class="section-num">${sec.num}</div>
+        <div><div class="section-title">${sec.title}</div><div class="section-desc">${sec.desc}</div></div>
+        <div class="section-line"></div>
+      </div>`;
+    for (let k = 0; k < sec.count; k++, qi++) {
+      const q = Qs[qi];
+      const num = String(qi + 1).padStart(2, '0');
+      const letters = ['A','B','C','D'];
+      html += `<div class="q-card" id="qcard-${qi}">
+        <div class="q-ghost-num">${qi+1}</div>
+        <div class="q-label"><span class="q-num-badge">Q${num}</span><span class="q-text">${q.t}</span></div>
+        <div class="options">`;
+      q.o.forEach((opt, oi) => {
+        html += `<label class="opt" id="opt-${qi}-${oi}" onclick="pick(${qi},${oi})">
+          <input type="radio" name="q${qi}">
+          <span class="opt-letter">${letters[oi]}</span>
+          <span>${opt}</span>
+        </label>`;
+      });
+      html += `</div></div>`;
+    }
+    html += `</div>`;
+  });
+
+  html += `<div class="actions">
+    <button class="btn-primary" onclick="generate()">✦ 生成我的分析报告</button>
+    <div class="progress-count" id="countLabel">已回答 0 / ${Qs.length} 题</div>
+    <p class="actions-note">至少回答 10 题才能生成报告</p>
+  </div>
+  <div id="resultSection">
+    <div class="result-card">
+      <div class="result-head" id="resultHead">
+        <div class="result-head-tag">ANALYSIS · 深度解读</div>
+        <h2 id="resultTitle"></h2>
+      </div>
+      <div class="result-body" id="resultBody"></div>
+    </div>
+  </div>`;
+  app.innerHTML = html;
+}
+
+function pick(qi, oi) {
+  answers[qi] = oi;
+  // update card style
+  const card = document.getElementById(`qcard-${qi}`);
+  card.classList.add('answered');
+  [0,1,2,3].forEach(i => {
+    const el = document.getElementById(`opt-${qi}-${i}`);
+    if (el) el.classList.toggle('selected', i === oi);
+  });
+  updateProgress();
+}
+
+function updateProgress() {
+  const filled = answers.filter(a => a !== null).length;
+  document.getElementById('progressFill').style.width = (filled / Qs.length * 100) + '%';
+  document.getElementById('countLabel').textContent = `已回答 ${filled} / ${Qs.length} 题`;
+}
+
+// ─── ANALYSIS ───────────────────────────────────────────────────────────────
+function generate() {
+  const filled = answers.filter(a => a !== null).length;
+  if (filled < 10) {
+    alert(`还差一点哦，至少答 10 题才能生成（现在答了 ${filled} 题）`);
+    return;
+  }
+
+  let attachScore = 0, warmthScore = 0;
+  answers.forEach((ans, qi) => {
+    if (ans === null) return;
+    const s = Qs[qi].s[ans];
+    if (s.a) attachScore += s.a;
+    if (s.w) warmthScore += s.w;
+  });
+
+  const attachType = attachScore >= 6 ? '焦虑' : attachScore <= -6 ? '回避' : '安全';
+  const warmthType = warmthScore >= 5 ? '高温' : warmthScore <= -5 ? '低温' : '常温';
+  const key = `${attachType}-${warmthType}`;
+  const profile = PROFILES[key];
+
+  const resultSection = document.getElementById('resultSection');
+  resultSection.style.display = 'block';
+  const head = document.getElementById('resultHead');
+  head.style.background = profile.gradient;
+  document.getElementById('resultTitle').textContent = profile.title;
+  document.getElementById('resultBody').innerHTML = `
+    <div class="analysis-block">
+      <div class="block-label">✦ 性格画像</div>
+      <div class="block-content">${profile.personality}</div>
+    </div>
+    <div class="analysis-block">
+      <div class="block-label">♡ 作为恋人</div>
+      <div class="block-content">${profile.in_love}</div>
+    </div>
+    <div class="verdict-wrap">
+      <div class="verdict-icon">${profile.icon}</div>
+      <div class="verdict-text"><strong>直接说：</strong><br>${profile.verdict}</div>
+    </div>
+    <div class="regen-row">
+      <button class="btn-regen" onclick="document.getElementById('resultSection').style.display='none'; window.scrollTo({top:0,behavior:'smooth'})">重新作答</button>
+    </div>`;
+  resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>
